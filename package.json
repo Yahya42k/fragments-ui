@@ -2,9 +2,11 @@
   "name": "fragments-ui",
   "version": "0.0.1",
   "description": "Fragments UI testing web app",
-  "main": "index.js",
+  "source": "src/index.html",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "start": "parcel",
+    "build": "parcel build"
   },
   "repository": {
     "type": "git",
@@ -16,5 +18,11 @@
   "bugs": {
     "url": "https://github.com/Yahya42k/fragments-ui/issues"
   },
-  "homepage": "https://github.com/Yahya42k/fragments-ui#readme"
+  "homepage": "https://github.com/Yahya42k/fragments-ui#readme",
+  "devDependencies": {
+    "parcel": "^2.15.4"
+  },
+  "dependencies": {
+    "oidc-client-ts": "^3.3.0"
+  }
 }
