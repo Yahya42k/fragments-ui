@@ -1,7 +1,6 @@
 // src/app.js
 
 import { signIn, signOut, getUser } from "./auth";
-import { getUserFragments } from "./api";
 
 async function init() {
   // Get our UI elements
@@ -29,8 +28,7 @@ async function init() {
 
   // Show the user's username
   userSection.querySelector(".username").innerText = user.username;
-  // Do an authenticated request to the fragments API server and log the result
-  const userFragments = await getUserFragments(user);
+
   // Disable the Login button
   loginBtn.disabled = true;
 }
