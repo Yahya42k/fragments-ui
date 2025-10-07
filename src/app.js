@@ -1,39 +1,96 @@
 // src/app.js
 
 import { signIn, signOut, getUser } from "./auth";
-import { getUserFragments } from "./api";
+import { createFragment, listFragments, getFragmentText } from "./api";
 
 async function init() {
-  // Get our UI elements
+  // UI elements
   const userSection = document.querySelector("#user");
   const loginBtn = document.querySelector("#login");
   const logoutBtn = document.querySelector("#logout");
 
-  // Wire up event handlers to deal with login and logout.
-  loginBtn.onclick = () => {
-    // Sign-in via the Amazon Cognito Hosted UI (requires redirects), see:
-    signIn();
-  };
-  logoutBtn.onclick = () => {
-    signOut();
-  };
+  // Add Fragment
+  const btnAdd = document.querySelector("#btnAdd");
+  const txtInput = document.querySelector("#txtInput");
 
-  // See if we're signed in (i.e., we'll have a `user` object)
+  // Fetch All Fragments
+  const btnFetchAll = document.querySelector("#btnFetchAll");
+  const fragmentsList = document.querySelector("#fragmentsList");
+
+  // Fetch Fragment by ID
+  const btnFetchById = document.querySelector("#btnFetchById");
+  const txtId = document.querySelector("#txtId");
+  const fragmentText = document.querySelector("#fragmentText");
+
+  loginBtn.onclick = () => signIn();
+  logoutBtn.onclick = () => signOut();
+
   const user = await getUser();
-  if (!user) {
-    return;
-  }
+  if (!user) return;
 
-  // Update the UI to welcome the user
   userSection.hidden = false;
-
-  // Show the user's username
   userSection.querySelector(".username").innerText = user.username;
-  // Do an authenticated request to the fragments API server and log the result
-  const userFragments = await getUserFragments(user);
-  // Disable the Login button
   loginBtn.disabled = true;
+
+  // Add Fragment
+  btnAdd.onclick = async () => {
+    try {
+      const text = txtInput.value;
+      const result = await createFragment(user.idToken, text);
+      alert(`Fragment created!\nLocation: ${result.location}`);
+      txtInput.value = "";
+    } catch (err) {
+      alert(`Error: ${err.message}`);
+    }
+  };
+
+  // Fetch All Fragments (show only text content)
+  btnFetchAll.onclick = async () => {
+    try {
+      fragmentsList.innerHTML = "<div>Loading fragments...</div>";
+      const data = await listFragments(user.idToken, { expand: true });
+      fragmentsList.innerHTML = "";
+      if (data.fragments.length === 0) {
+        fragmentsList.innerHTML = "<div>No fragments found.</div>";
+        return;
+      }
+      // Fetch text for each fragment and display
+      for (const frag of data.fragments) {
+        const item = document.createElement("div");
+        item.className = "fragment-item";
+        let textContent = "";
+        try {
+          textContent = await getFragmentText(user.idToken, frag.id);
+        } catch (err) {
+          textContent = `[Error loading text: ${err.message}]`;
+        }
+        item.innerHTML = `
+          <div style="margin-bottom: 0.5em;">
+            <span style="font-weight:bold;">${frag.id}</span>
+            <span style="color: #888;">(${frag.type}, ${frag.size} bytes)</span>
+          </div>
+          <div style="background:#f9f9f9; padding:0.5em; border-radius:4px; margin-bottom:1em;">
+            ${textContent}
+          </div>
+        `;
+        fragmentsList.appendChild(item);
+      }
+    } catch (err) {
+      fragmentsList.innerHTML = `<div style="color:red;">Error: ${err.message}</div>`;
+    }
+  };
+
+  // Fetch Fragment by ID
+  btnFetchById.onclick = async () => {
+    try {
+      const id = txtId.value;
+      fragmentText.textContent = "Loading...";
+      const text = await getFragmentText(user.idToken, id);
+      fragmentText.textContent = text;
+    } catch (err) {
+      fragmentText.textContent = `Error: ${err.message}`;
+    }
+  };
 }
 
-// Wait for the DOM to be ready, then start the app
 addEventListener("DOMContentLoaded", init);

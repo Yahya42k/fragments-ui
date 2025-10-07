@@ -55,6 +55,8 @@ export async function getUser() {
 }
 
 export async function signOut() {
-  // This clears the user locally and redirects to Cognito logout endpoint
-  await userManager.signoutRedirect();
+  // Remove the user from local storage/session
+  await userManager.removeUser();
+  // Reload the page to show the login button again
+  window.location.reload();
 }
