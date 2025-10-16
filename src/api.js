@@ -1,6 +1,6 @@
 // src/api.js
 
-const API_BASE = window.API_URL || "http://localhost:8080";
+const API_BASE = process.env.API_URL || "http://localhost:8080";
 
 /**
  * Create a new fragment (POST /v1/fragments)
