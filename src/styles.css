@@ -1,98 +1,43 @@
-body {
-  background: #f6f8fa;
+textarea {
+  width: 100%;
+  min-height: 100px;
+  padding: 0.6em;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  resize: vertical;
+  font-size: 1em;
   font-family: 'Segoe UI', Arial, sans-serif;
 }
 
-.container {
-  max-width: 600px;
-  margin: 2em auto;
-  background: #fff;
-  border-radius: 10px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
-  padding: 2em 2em 1em 2em;
+.add-controls {
+  margin-top: 0.8em;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
 }
 
-.main-title {
-  text-align: center;
-  margin-bottom: 1.5em;
-  color: #2c3e50;
-}
-
-section {
-  margin-bottom: 2em;
-}
-
-label {
-  display: block;
-  margin-bottom: 0.5em;
-  color: #34495e;
-}
-
-input[type="text"] {
-  width: 70%;
-  padding: 0.5em;
-  margin-right: 0.5em;
+select {
+  padding: 0.4em;
   border-radius: 4px;
   border: 1px solid #ccc;
-  font-size: 1em;
-}
-
-button {
-  padding: 0.5em 1.2em;
-  border-radius: 4px;
-  border: none;
-  background: #3498db;
-  color: #fff;
-  font-weight: bold;
-  cursor: pointer;
-  transition: background 0.2s;
-}
-
-button:hover {
-  background: #217dbb;
-}
-
-.user-section {
-  background: #eaf6fb;
-  padding: 1em;
-  border-radius: 6px;
-  margin-bottom: 2em;
-}
-
-.fragment-item {
-  margin-bottom: 1.5em;
-  border-bottom: 1px solid #eee;
-  padding-bottom: 1em;
-}
-
-.fragment-item>div:first-child {
-  margin-bottom: 0.3em;
-}
-
-.fragment-item span {
   font-size: 0.95em;
 }
 
-.fragment-item .fragment-text {
-  background: #f9f9f9;
+.fragment-html {
+  background: #fffdfa;
   padding: 0.7em;
   border-radius: 4px;
-  font-size: 1.05em;
-  color: #222;
-  margin-bottom: 1em;
-  white-space: pre-wrap;
-}
-
-#fragmentsList {
-  margin-top: 1em;
-}
-
-#fragmentText {
-  background: #f9f9f9;
-  padding: 0.7em;
-  border-radius: 4px;
-  font-size: 1.05em;
+  font-size: 1em;
   color: #222;
   margin-top: 1em;
-  white-space: pre-wrap;
+  border: 1px solid #ddd;
+}
+
+.markdown h1,
+.markdown h2 {
+  color: #2c3e50;
+}
+
+.markdown p {
+  margin: 0.4em 0;
 }

@@ -20,7 +20,7 @@
   },
   "homepage": "https://github.com/Yahya42k/fragments-ui#readme",
   "devDependencies": {
-    "parcel": "^2.15.4"
+    "parcel": "^2.16.1"
   },
   "dependencies": {
     "oidc-client-ts": "^3.3.0"

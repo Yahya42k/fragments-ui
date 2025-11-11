@@ -13,29 +13,48 @@
 <body>
   <div class="container">
     <h1 class="main-title">Fragments UI</h1>
+
     <section class="auth-section">
       <nav>
         <button id="login">Login</button>
       </nav>
     </section>
+
     <section hidden id="user" class="user-section">
       <h2>Hello, <span class="username"></span>!</h2>
       <button id="logout">Logout</button>
     </section>
+
+    <!-- Create Fragment -->
     <section class="add-section">
       <label for="txtInput"><b>Add a Fragment:</b></label>
-      <input id="txtInput" type="text" placeholder="Type your fragment text here..." />
-      <button id="btnAdd">Add Fragment</button>
+      <textarea id="txtInput" placeholder="Type your fragment text here..."></textarea>
+      <div class="add-controls">
+        <label for="fragType"><b>Type:</b></label>
+        <select id="fragType">
+          <option value="text/plain">Plain Text</option>
+          <option value="text/markdown">Markdown</option>
+          <option value="application/json">JSON</option>
+        </select>
+        <button id="btnAdd">Add Fragment</button>
+      </div>
     </section>
+
+    <!-- List All Fragments -->
     <section class="fetch-all-section">
       <button id="btnFetchAll">Fetch All Fragments</button>
       <div id="fragmentsList"></div>
     </section>
+
+    <!-- Fetch by ID -->
     <section class="fetch-id-section">
       <label for="txtId"><b>Fetch Fragment by ID:</b></label>
       <input id="txtId" type="text" placeholder="Enter Fragment ID" />
       <button id="btnFetchById">Fetch by ID</button>
+      <button id="btnConvert" title="Convert Markdown to HTML">Convert to HTML</button>
+
       <pre id="fragmentText"></pre>
+      <div id="convertedHTML" class="fragment-html"></div>
     </section>
   </div>
 </body>
