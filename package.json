@@ -20,6 +20,7 @@
   },
   "homepage": "https://github.com/Yahya42k/fragments-ui#readme",
   "devDependencies": {
+    "@orangeopensource/hurl": "^7.0.0",
     "parcel": "^2.16.1"
   },
   "dependencies": {
