@@ -27,35 +27,124 @@
 
     <!-- Create Fragment -->
     <section class="add-section">
-      <label for="txtInput"><b>Add a Fragment:</b></label>
-      <textarea id="txtInput" placeholder="Type your fragment text here..."></textarea>
-      <div class="add-controls">
-        <label for="fragType"><b>Type:</b></label>
-        <select id="fragType">
-          <option value="text/plain">Plain Text</option>
-          <option value="text/markdown">Markdown</option>
-          <option value="application/json">JSON</option>
+      <label><b>Create a Fragment:</b></label>
+
+      <div class="row">
+        <label for="createType"><b>Type:</b></label>
+        <select id="createType">
+          <optgroup label="Text">
+            <option value="text/plain">Plain Text</option>
+            <option value="text/markdown">Markdown</option>
+            <option value="text/html">HTML</option>
+            <option value="text/csv">CSV</option>
+          </optgroup>
+          <optgroup label="Structured">
+            <option value="application/json">JSON</option>
+            <option value="application/yaml">YAML</option>
+          </optgroup>
+          <optgroup label="Images">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/webp">WebP</option>
+            <option value="image/avif">AVIF</option>
+            <option value="image/gif">GIF</option>
+          </optgroup>
         </select>
-        <button id="btnAdd">Add Fragment</button>
+      </div>
+
+      <textarea id="createText" placeholder="Type your fragment content here..."></textarea>
+      <input id="createFile" type="file" accept="image/*" />
+
+      <div class="row">
+        <button id="btnCreate">Create Fragment</button>
+      </div>
+    </section>
+
+    <!-- Update Fragment -->
+    <section class="update-section">
+      <label><b>Update a Fragment (PUT):</b></label>
+
+      <div class="row">
+        <input id="updateId" type="text" placeholder="Enter Fragment ID to update" />
+      </div>
+
+      <div class="row">
+        <label for="updateType"><b>Type (must match existing):</b></label>
+        <select id="updateType">
+          <optgroup label="Text">
+            <option value="text/plain">Plain Text</option>
+            <option value="text/markdown">Markdown</option>
+            <option value="text/html">HTML</option>
+            <option value="text/csv">CSV</option>
+          </optgroup>
+          <optgroup label="Structured">
+            <option value="application/json">JSON</option>
+            <option value="application/yaml">YAML</option>
+          </optgroup>
+          <optgroup label="Images">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPEG</option>
+            <option value="image/webp">WebP</option>
+            <option value="image/avif">AVIF</option>
+            <option value="image/gif">GIF</option>
+          </optgroup>
+        </select>
+      </div>
+
+      <textarea id="updateText" placeholder="New content..."></textarea>
+      <input id="updateFile" type="file" accept="image/*" />
+
+      <div class="row">
+        <button id="btnUpdate">Update Fragment</button>
       </div>
     </section>
 
     <!-- List All Fragments -->
     <section class="fetch-all-section">
-      <button id="btnFetchAll">Fetch All Fragments</button>
+      <div class="row">
+        <button id="btnFetchAll">Fetch All Fragments</button>
+      </div>
       <div id="fragmentsList"></div>
     </section>
 
     <!-- Fetch by ID -->
     <section class="fetch-id-section">
-      <label for="txtId"><b>Fetch Fragment by ID:</b></label>
-      <input id="txtId" type="text" placeholder="Enter Fragment ID" />
-      <button id="btnFetchById">Fetch by ID</button>
-      <button id="btnConvert" title="Convert Markdown to HTML">Convert to HTML</button>
+      <label><b>Fetch Fragment by ID:</b></label>
+      <div class="row">
+        <input id="fetchId" type="text" placeholder="Enter Fragment ID" />
+        <button id="btnFetchById">Fetch</button>
+      </div>
 
-      <pre id="fragmentText"></pre>
-      <div id="convertedHTML" class="fragment-html"></div>
+      <pre id="fragmentText" class="result-box"></pre>
+      <div id="fragmentImageWrap" class="result-box" hidden>
+        <img id="fragmentImage" alt="fragment preview" />
+      </div>
     </section>
+
+    <!-- Convert Fragment -->
+    <section class="convert-section">
+      <label><b>Convert Fragment:</b></label>
+
+      <div class="row">
+        <input id="convertId" type="text" placeholder="Enter Fragment ID" />
+      </div>
+
+      <div class="row">
+        <label for="currentType"><b>Current Type:</b></label>
+        <select id="currentType"></select>
+
+        <label for="targetType"><b>Convert To:</b></label>
+        <select id="targetType"></select>
+
+        <button id="btnConvert">Convert</button>
+      </div>
+
+      <pre id="convertedText" class="result-box"></pre>
+      <div id="convertedImageWrap" class="result-box" hidden>
+        <img id="convertedImage" alt="converted preview" />
+      </div>
+    </section>
+
   </div>
 </body>
 

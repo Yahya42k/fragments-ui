@@ -2,25 +2,118 @@
 import { signIn, signOut, getUser } from "./auth";
 import {
   createFragment,
+  updateFragment,
+  deleteFragmentApi,
   listFragments,
-  getFragmentText,
-  getFragmentHTML,
+  getFragmentInfo,
+  getFragmentRaw,
+  getConvertedByType,
+  mimeToExt,
 } from "./api";
 
+// Conversion rules (mirrors your backend spec)
+const CONVERSIONS = {
+  "text/plain": ["text/plain"],
+  "text/markdown": ["text/markdown", "text/html", "text/plain"],
+  "text/html": ["text/html", "text/plain"],
+  "text/csv": ["text/csv", "text/plain", "application/json"],
+  "application/json": ["application/json", "application/yaml", "text/plain"],
+  "application/yaml": ["application/yaml", "text/plain"],
+  "image/png": [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ],
+  "image/jpeg": [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ],
+  "image/webp": [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ],
+  "image/avif": [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ],
+  "image/gif": [
+    "image/png",
+    "image/jpeg",
+    "image/webp",
+    "image/gif",
+    "image/avif",
+  ],
+};
+
+const ALL_TYPES = Object.keys(CONVERSIONS);
+
+function isImageType(type) {
+  return type.startsWith("image/");
+}
+
+function setSelectOptions(selectEl, options, selectedValue) {
+  selectEl.innerHTML = "";
+  for (const opt of options) {
+    const o = document.createElement("option");
+    o.value = opt;
+    o.textContent = opt;
+    if (selectedValue && selectedValue === opt) o.selected = true;
+    selectEl.appendChild(o);
+  }
+}
+
+function toggleCreateInputs(type) {
+  const textArea = document.querySelector("#createText");
+  const fileInput = document.querySelector("#createFile");
+  if (isImageType(type)) {
+    textArea.style.display = "none";
+    fileInput.style.display = "block";
+  } else {
+    textArea.style.display = "block";
+    fileInput.style.display = "none";
+  }
+}
+
+function toggleUpdateInputs(type) {
+  const textArea = document.querySelector("#updateText");
+  const fileInput = document.querySelector("#updateFile");
+  if (isImageType(type)) {
+    textArea.style.display = "none";
+    fileInput.style.display = "block";
+  } else {
+    textArea.style.display = "block";
+    fileInput.style.display = "none";
+  }
+}
+
+function renderBinaryAsImage(arrayBuffer, imgEl, wrapEl) {
+  const blob = new Blob([arrayBuffer]);
+  const url = URL.createObjectURL(blob);
+  imgEl.src = url;
+  wrapEl.hidden = false;
+}
+
+function clearImage(imgEl, wrapEl) {
+  imgEl.src = "";
+  wrapEl.hidden = true;
+}
+
 async function init() {
+  // Auth UI
   const userSection = document.querySelector("#user");
   const loginBtn = document.querySelector("#login");
   const logoutBtn = document.querySelector("#logout");
-  const btnAdd = document.querySelector("#btnAdd");
-  const txtInput = document.querySelector("#txtInput");
-  const fragType = document.querySelector("#fragType");
-  const btnFetchAll = document.querySelector("#btnFetchAll");
-  const fragmentsList = document.querySelector("#fragmentsList");
-  const btnFetchById = document.querySelector("#btnFetchById");
-  const btnConvert = document.querySelector("#btnConvert");
-  const txtId = document.querySelector("#txtId");
-  const fragmentText = document.querySelector("#fragmentText");
-  const convertedHTML = document.querySelector("#convertedHTML");
 
   loginBtn.onclick = () => signIn();
   logoutBtn.onclick = () => signOut();
@@ -32,26 +125,85 @@ async function init() {
   userSection.querySelector(".username").innerText = user.username;
   loginBtn.disabled = true;
 
-  // ➕ Add Fragment
-  btnAdd.onclick = async () => {
+  // --- Create ---
+  const createType = document.querySelector("#createType");
+  const createText = document.querySelector("#createText");
+  const createFile = document.querySelector("#createFile");
+  const btnCreate = document.querySelector("#btnCreate");
+
+  toggleCreateInputs(createType.value);
+  createType.onchange = () => toggleCreateInputs(createType.value);
+
+  btnCreate.onclick = async () => {
     try {
-      const text = txtInput.value.trim();
-      const type = fragType.value;
-      if (!text) return alert("Please enter some content first.");
-      const result = await createFragment(user.idToken, text, type);
+      const type = createType.value;
+
+      let body;
+      if (isImageType(type)) {
+        const file = createFile.files?.[0];
+        if (!file) return alert("Please select an image file.");
+        body = file;
+      } else {
+        const text = createText.value.trim();
+        if (!text) return alert("Please enter some content.");
+        body = text;
+      }
+
+      const result = await createFragment(user.idToken, body, type);
       alert(`✅ Fragment created!\nLocation: ${result.location}`);
-      txtInput.value = "";
+      createText.value = "";
+      createFile.value = "";
     } catch (err) {
       alert(`❌ Error: ${err.message}`);
     }
   };
 
-  // 📋 Fetch All Fragments
+  // --- Update ---
+  const updateId = document.querySelector("#updateId");
+  const updateType = document.querySelector("#updateType");
+  const updateText = document.querySelector("#updateText");
+  const updateFile = document.querySelector("#updateFile");
+  const btnUpdate = document.querySelector("#btnUpdate");
+
+  toggleUpdateInputs(updateType.value);
+  updateType.onchange = () => toggleUpdateInputs(updateType.value);
+
+  btnUpdate.onclick = async () => {
+    try {
+      const id = updateId.value.trim();
+      const type = updateType.value;
+      if (!id) return alert("Enter a Fragment ID.");
+
+      let body;
+      if (isImageType(type)) {
+        const file = updateFile.files?.[0];
+        if (!file) return alert("Please select an image file.");
+        body = file;
+      } else {
+        const text = updateText.value.trim();
+        if (!text) return alert("Please enter updated content.");
+        body = text;
+      }
+
+      const data = await updateFragment(user.idToken, id, body, type);
+      alert(`✅ Updated!\nNew size: ${data.fragment?.size ?? "?"}`);
+      updateText.value = "";
+      updateFile.value = "";
+    } catch (err) {
+      alert(`❌ Error: ${err.message}`);
+    }
+  };
+
+  // --- List ---
+  const btnFetchAll = document.querySelector("#btnFetchAll");
+  const fragmentsList = document.querySelector("#fragmentsList");
+
   btnFetchAll.onclick = async () => {
     try {
       fragmentsList.innerHTML = "<div>Loading fragments...</div>";
       const data = await listFragments(user.idToken, { expand: true });
       fragmentsList.innerHTML = "";
+
       if (!data.fragments.length) {
         fragmentsList.innerHTML = "<div>No fragments found.</div>";
         return;
@@ -60,55 +212,159 @@ async function init() {
       for (const frag of data.fragments) {
         const item = document.createElement("div");
         item.className = "fragment-item";
-        let content = "";
+
+        const meta = document.createElement("div");
+        meta.className = "fragment-meta";
+        meta.innerHTML = `
+          <div>
+            <b>${frag.id}</b>
+            <small> (${frag.type}, ${frag.size} bytes)</small>
+          </div>
+          <div class="fragment-actions">
+            <button data-id="${frag.id}" class="btn-delete">Delete</button>
+          </div>
+        `;
+
+        const content = document.createElement("div");
 
         try {
-          if (frag.type === "text/markdown") {
-            const html = await getFragmentHTML(user.idToken, frag.id);
-            content = `<div class="fragment-text markdown">${html}</div>`;
+          if (frag.type.startsWith("image/")) {
+            const { arrayBuffer } = await getFragmentRaw(user.idToken, frag.id);
+            const img = document.createElement("img");
+            img.style.maxWidth = "100%";
+            img.style.borderRadius = "6px";
+            const blob = new Blob([arrayBuffer], { type: frag.type });
+            img.src = URL.createObjectURL(blob);
+            content.appendChild(img);
+          } else if (frag.type === "text/markdown") {
+            // Show HTML conversion
+            const { arrayBuffer, contentType } = await getFragmentRaw(
+              user.idToken,
+              `${frag.id}.html`
+            );
+            const html = new TextDecoder().decode(arrayBuffer);
+            const div = document.createElement("div");
+            div.className = "fragment-html markdown";
+            div.innerHTML = html;
+            content.appendChild(div);
           } else {
-            const text = await getFragmentText(user.idToken, frag.id);
-            content = `<pre class="fragment-text">${text}</pre>`;
+            const { arrayBuffer } = await getFragmentRaw(user.idToken, frag.id);
+            const text = new TextDecoder().decode(arrayBuffer);
+            const pre = document.createElement("pre");
+            pre.className = "fragment-text";
+            pre.textContent = text;
+            content.appendChild(pre);
           }
         } catch (err) {
-          content = `<div style="color:red;">[Error: ${err.message}]</div>`;
+          content.innerHTML = `<div style="color:red;">[Error: ${err.message}]</div>`;
         }
 
-        item.innerHTML = `
-          <div><b>${frag.id}</b> <small>(${frag.type}, ${frag.size} bytes)</small></div>
-          ${content}
-        `;
+        item.appendChild(meta);
+        item.appendChild(content);
         fragmentsList.appendChild(item);
       }
+
+      // Attach delete handlers
+      fragmentsList.querySelectorAll(".btn-delete").forEach((btn) => {
+        btn.onclick = async () => {
+          const id = btn.getAttribute("data-id");
+          if (!confirm(`Delete fragment ${id}?`)) return;
+          try {
+            await deleteFragmentApi(user.idToken, id);
+            btnFetchAll.click();
+          } catch (err) {
+            alert(`❌ Delete failed: ${err.message}`);
+          }
+        };
+      });
     } catch (err) {
       fragmentsList.innerHTML = `<div style="color:red;">Error: ${err.message}</div>`;
     }
   };
 
-  // 🔍 Fetch Fragment by ID
+  // --- Fetch by ID ---
+  const fetchId = document.querySelector("#fetchId");
+  const btnFetchById = document.querySelector("#btnFetchById");
+  const fragmentText = document.querySelector("#fragmentText");
+  const fragmentImageWrap = document.querySelector("#fragmentImageWrap");
+  const fragmentImage = document.querySelector("#fragmentImage");
+
   btnFetchById.onclick = async () => {
     try {
-      const id = txtId.value.trim();
-      if (!id) return alert("Enter a Fragment ID first.");
+      const id = fetchId.value.trim();
+      if (!id) return alert("Enter a Fragment ID.");
+
       fragmentText.textContent = "Loading...";
-      const text = await getFragmentText(user.idToken, id);
-      fragmentText.textContent = text;
-      convertedHTML.innerHTML = "";
+      clearImage(fragmentImage, fragmentImageWrap);
+
+      // Get metadata first to know how to render
+      const info = await getFragmentInfo(user.idToken, id);
+      const type = info.fragment.type;
+
+      const { arrayBuffer } = await getFragmentRaw(user.idToken, id);
+
+      if (isImageType(type)) {
+        fragmentText.textContent = "";
+        renderBinaryAsImage(arrayBuffer, fragmentImage, fragmentImageWrap);
+      } else {
+        const text = new TextDecoder().decode(arrayBuffer);
+        fragmentText.textContent = text;
+      }
     } catch (err) {
       fragmentText.textContent = `Error: ${err.message}`;
+      clearImage(fragmentImage, fragmentImageWrap);
     }
   };
 
-  // 🪄 Convert Markdown → HTML
+  // --- Convert UI setup ---
+  const currentType = document.querySelector("#currentType");
+  const targetType = document.querySelector("#targetType");
+  const convertId = document.querySelector("#convertId");
+  const btnConvert = document.querySelector("#btnConvert");
+  const convertedText = document.querySelector("#convertedText");
+  const convertedImageWrap = document.querySelector("#convertedImageWrap");
+  const convertedImage = document.querySelector("#convertedImage");
+
+  // Populate current types dropdown
+  setSelectOptions(currentType, ALL_TYPES, "text/markdown");
+
+  // When current type changes, update target options
+  function refreshTargetOptions() {
+    const ct = currentType.value;
+    const allowed = CONVERSIONS[ct] || [ct];
+    setSelectOptions(targetType, allowed, allowed[0]);
+  }
+  currentType.onchange = refreshTargetOptions;
+  refreshTargetOptions();
+
   btnConvert.onclick = async () => {
     try {
-      const id = txtId.value.trim();
-      if (!id) return alert("Enter a Fragment ID first.");
-      convertedHTML.innerHTML = "Converting...";
-      const html = await getFragmentHTML(user.idToken, id);
-      convertedHTML.innerHTML = html;
+      const id = convertId.value.trim();
+      if (!id) return alert("Enter a Fragment ID.");
+
+      const ct = currentType.value;
+      const tt = targetType.value;
+
+      convertedText.textContent = "Converting...";
+      clearImage(convertedImage, convertedImageWrap);
+
+      // Use extension-based conversion
+      const { arrayBuffer, contentType } = await getConvertedByType(
+        user.idToken,
+        id,
+        tt
+      );
+
+      if (isImageType(contentType || tt)) {
+        convertedText.textContent = "";
+        renderBinaryAsImage(arrayBuffer, convertedImage, convertedImageWrap);
+      } else {
+        const text = new TextDecoder().decode(arrayBuffer);
+        convertedText.textContent = text;
+      }
     } catch (err) {
-      convertedHTML.innerHTML = `<div style="color:red;">Error: ${err.message}</div>`;
+      convertedText.textContent = `Error: ${err.message}`;
+      clearImage(convertedImage, convertedImageWrap);
     }
   };
 }
