@@ -62,6 +62,20 @@ function isImageType(type) {
   return type.startsWith("image/");
 }
 
+function setDownloadLink(linkEl, url, filename) {
+  if (!linkEl) return;
+  linkEl.href = url;
+  linkEl.download = filename;
+  linkEl.hidden = false;
+}
+
+function clearDownloadLink(linkEl) {
+  if (!linkEl) return;
+  linkEl.removeAttribute("href");
+  linkEl.removeAttribute("download");
+  linkEl.hidden = true;
+}
+
 function setSelectOptions(selectEl, options, selectedValue) {
   selectEl.innerHTML = "";
   for (const opt of options) {
@@ -97,11 +111,12 @@ function toggleUpdateInputs(type) {
   }
 }
 
-function renderBinaryAsImage(arrayBuffer, imgEl, wrapEl) {
-  const blob = new Blob([arrayBuffer]);
+function renderBinaryAsImage(arrayBuffer, mimeType, imgEl, wrapEl) {
+  const blob = new Blob([arrayBuffer], { type: mimeType });
   const url = URL.createObjectURL(blob);
   imgEl.src = url;
   wrapEl.hidden = false;
+  return url; // important for download links
 }
 
 function clearImage(imgEl, wrapEl) {
@@ -233,12 +248,25 @@ async function init() {
             const img = document.createElement("img");
             img.style.maxWidth = "100%";
             img.style.borderRadius = "6px";
+
             const blob = new Blob([arrayBuffer], { type: frag.type });
-            img.src = URL.createObjectURL(blob);
+            const url = URL.createObjectURL(blob);
+            img.src = url;
+
             content.appendChild(img);
+
+            // ✅ Add download link for images
+            const actions = meta.querySelector(".fragment-actions");
+            const ext = mimeToExt(frag.type) || "img";
+            const dl = document.createElement("a");
+            dl.className = "download-link";
+            dl.textContent = "Download";
+            dl.href = url;
+            dl.download = `${frag.id}.${ext}`;
+            actions.appendChild(dl);
           } else if (frag.type === "text/markdown") {
             // Show HTML conversion
-            const { arrayBuffer, contentType } = await getFragmentRaw(
+            const { arrayBuffer } = await getFragmentRaw(
               user.idToken,
               `${frag.id}.html`
             );
@@ -288,6 +316,7 @@ async function init() {
   const fragmentText = document.querySelector("#fragmentText");
   const fragmentImageWrap = document.querySelector("#fragmentImageWrap");
   const fragmentImage = document.querySelector("#fragmentImage");
+  const downloadById = document.querySelector("#downloadById");
 
   btnFetchById.onclick = async () => {
     try {
@@ -296,6 +325,7 @@ async function init() {
 
       fragmentText.textContent = "Loading...";
       clearImage(fragmentImage, fragmentImageWrap);
+      clearDownloadLink(downloadById);
 
       // Get metadata first to know how to render
       const info = await getFragmentInfo(user.idToken, id);
@@ -305,14 +335,23 @@ async function init() {
 
       if (isImageType(type)) {
         fragmentText.textContent = "";
-        renderBinaryAsImage(arrayBuffer, fragmentImage, fragmentImageWrap);
+        const url = renderBinaryAsImage(
+          arrayBuffer,
+          type,
+          fragmentImage,
+          fragmentImageWrap
+        );
+        const ext = mimeToExt(type) || "img";
+        setDownloadLink(downloadById, url, `${id}.${ext}`);
       } else {
         const text = new TextDecoder().decode(arrayBuffer);
         fragmentText.textContent = text;
+        clearDownloadLink(downloadById);
       }
     } catch (err) {
       fragmentText.textContent = `Error: ${err.message}`;
       clearImage(fragmentImage, fragmentImageWrap);
+      clearDownloadLink(downloadById);
     }
   };
 
@@ -324,6 +363,7 @@ async function init() {
   const convertedText = document.querySelector("#convertedText");
   const convertedImageWrap = document.querySelector("#convertedImageWrap");
   const convertedImage = document.querySelector("#convertedImage");
+  const downloadConverted = document.querySelector("#downloadConverted");
 
   // Populate current types dropdown
   setSelectOptions(currentType, ALL_TYPES, "text/markdown");
@@ -342,11 +382,11 @@ async function init() {
       const id = convertId.value.trim();
       if (!id) return alert("Enter a Fragment ID.");
 
-      const ct = currentType.value;
       const tt = targetType.value;
 
       convertedText.textContent = "Converting...";
       clearImage(convertedImage, convertedImageWrap);
+      clearDownloadLink(downloadConverted);
 
       // Use extension-based conversion
       const { arrayBuffer, contentType } = await getConvertedByType(
@@ -354,17 +394,27 @@ async function init() {
         id,
         tt
       );
+      const finalType = contentType || tt;
 
-      if (isImageType(contentType || tt)) {
+      if (isImageType(finalType)) {
         convertedText.textContent = "";
-        renderBinaryAsImage(arrayBuffer, convertedImage, convertedImageWrap);
+        const url = renderBinaryAsImage(
+          arrayBuffer,
+          finalType,
+          convertedImage,
+          convertedImageWrap
+        );
+        const ext = mimeToExt(finalType) || "img";
+        setDownloadLink(downloadConverted, url, `${id}.${ext}`);
       } else {
         const text = new TextDecoder().decode(arrayBuffer);
         convertedText.textContent = text;
+        clearDownloadLink(downloadConverted);
       }
     } catch (err) {
       convertedText.textContent = `Error: ${err.message}`;
       clearImage(convertedImage, convertedImageWrap);
+      clearDownloadLink(downloadConverted);
     }
   };
 }

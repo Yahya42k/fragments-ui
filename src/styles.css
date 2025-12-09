@@ -98,3 +98,18 @@ select {
   font-size: 0.9em;
   padding: 0.3em 0.6em;
 }
+
+.download-link {
+  display: inline-block;
+  padding: 0.35em 0.6em;
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  text-decoration: none;
+  font-size: 0.9em;
+  background: #f7f7f7;
+  color: #222;
+}
+
+.download-link:hover {
+  background: #efefef;
+}
